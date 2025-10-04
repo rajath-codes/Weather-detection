@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simple Weather</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --bg-overlay: radial-gradient(1200px 600px at 20% -10%, rgba(255,255,255,.06) 0%, transparent 70%);
+      --card:#111a2b;
+      --ink:#e9eefc;
+      --muted:#a9b3c9;
+      --brand:#6ea8fe;
+      --danger:#ff6b6b;
+      --ok:#4ade80;
+      --warn:#fbbf24;
+      --ring: rgba(110,168,254,.45);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      background:
+        var(--bg-overlay),
+        var(--bg);
+      color:var(--ink); display:grid; place-items:center; padding:24px;
+      transition: background 600ms ease, color 300ms ease;
+    }
+    .app{
+      width:100%; max-width:780px; background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+      border:1px solid rgba(255,255,255,.08); border-radius:20px; box-shadow:0 10px 30px rgba(0,0,0,.35);
+      overflow:hidden;
+      transition: border-color 300ms ease, box-shadow 300ms ease;
+    }
+    header{
+      padding:20px 20px 0; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    }
+    .title{font-weight:700; letter-spacing:.2px; font-size:18px; color:var(--ink); opacity:.9}
+    form{
+      width:100%; padding:16px 20px 20px; display:grid; grid-template-columns:1fr auto; gap:10px;
+    }
+    .field{
+      position:relative; display:flex; align-items:center; background:var(--card); border:1px solid rgba(255,255,255,.09);
+      border-radius:14px; padding:10px 12px; transition: background 300ms ease, border-color 300ms ease;
+    }
+    .field:focus-within{outline:2px solid var(--ring); outline-offset:2px}
+    .field input{
+      width:100%; background:transparent; border:none; color:var(--ink); font-size:16px; padding:6px 8px;
+    }
+    .field input::placeholder{color:var(--muted)}
+    button{
+      appearance:none; border:none; border-radius:12px; padding:12px 18px; font-weight:600; cursor:pointer;
+      background:linear-gradient(180deg, #7fb3ff, #5b95ff); color:#0b1220; transition:transform .04s ease, filter .15s ease;
+    }
+    button:hover{filter:brightness(1.04)}
+    button:active{transform:translateY(1px)}
+    .content{padding:0 20px 20px}
+    .card{
+      background:var(--card); border:1px solid rgba(255,255,255,.08); border-radius:18px; padding:18px; display:grid; gap:16px;
+      transition: background 300ms ease, border-color 300ms ease;
+    }
+    .row{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+    .loc{display:flex; align-items:center; gap:10px; color:var(--muted); font-size:14px}
+    .temp{font-size:64px; line-height:1; font-weight:800; letter-spacing:-1px}
+    .cond{display:flex; align-items:center; gap:10px; font-size:18px; color:var(--ink)}
+    .grid{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px}
+    .metric{
+      background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:12px;
+      display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--ink);
+      transition: background 300ms ease, border-color 300ms ease;
+    }
+    .metric .k{color:var(--muted); font-size:12px; letter-spacing:.3px; text-transform:uppercase}
+    .metric .v{font-weight:700; font-size:18px}
+    .status{font-size:13px; color:var(--muted)}
+    .status.bad{color:var(--danger)}
+    .status.warn{color:var(--warn)}
+    .status.good{color:var(--ok)}
+    .muted{color:var(--muted)}
+    .loader{display:none; gap:8px; align-items:center; font-size:14px; color:var(--muted); padding:0 20px 16px}
+    .dot{width:6px; height:6px; border-radius:50%; background:var(--brand); animation:bounce 1s infinite ease-in-out}
+    .dot:nth-child(2){animation-delay:.12s}
+    .dot:nth-child(3){animation-delay:.24s}
+    @keyframes bounce{0%,80%,100%{transform:scale(0)} 40%{transform:scale(1)}}
+    .error{display:none; margin-top:10px; background:rgba(255,107,107,.12); border:1px solid rgba(255,107,107,.35); color:#ffd6d6; padding:10px 12px; border-radius:12px; font-size:14px}
+    footer{padding:10px 20px 18px; font-size:12px; color:var(--muted); display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap}
+    .tips{opacity:.8}
+
+    /* Dynamic theme palettes */
+    body[data-theme="clear-day"]{
+      --bg: linear-gradient(180deg,#7cc8ff 0%, #bfe6ff 60%, #e6f6ff 100%);
+      --bg-overlay: radial-gradient(1000px 500px at 50% -10%, rgba(255,255,255,.6) 0%, transparent 60%);
+      --card: rgba(255,255,255,.18);
+      --ink:#0e233b; --muted:#29445f; --brand:#1566ff; --ring: rgba(21,102,255,.35);
+    }
+    body[data-theme="clear-night"]{
+      --bg: radial-gradient(1000px 500px at 20% -10%, #14203a 0%, #0b1427 60%, #071021 100%);
+      --bg-overlay: radial-gradient(600px 300px at 80% -10%, rgba(255,255,255,.08) 0%, transparent 70%);
+      --card:#0e1930; --ink:#eaf1ff; --muted:#9db3d3; --brand:#79a6ff; --ring: rgba(121,166,255,.35);
+    }
+    body[data-theme="cloudy"]{
+      --bg: linear-gradient(180deg, #cfd8e3 0%, #aeb9c8 100%);
+      --bg-overlay: radial-gradient(900px 500px at 20% -10%, rgba(255,255,255,.35) 0%, transparent 65%);
+      --card: rgba(255,255,255,.22); --ink:#152032; --muted:#3c4a5f; --brand:#5271a2; --ring: rgba(82,113,162,.35);
+    }
+    body[data-theme="rain"]{
+      --bg: linear-gradient(180deg, #6d87a1 0%, #3f5367 100%);
+      --bg-overlay: radial-gradient(900px 500px at 20% -10%, rgba(255,255,255,.12) 0%, transparent 60%);
+      --card: rgba(255,255,255,.16); --ink:#f1f7ff; --muted:#cfe0ff; --brand:#8cc0ff; --ring: rgba(140,192,255,.35);
+    }
+    body[data-theme="snow"]{
+      --bg: linear-gradient(180deg, #e6f2ff 0%, #ffffff 100%);
+      --bg-overlay: radial-gradient(900px 500px at 20% -10%, rgba(255,255,255,.75) 0%, transparent 60%);
+      --card: rgba(255,255,255,.7); --ink:#0d1b2a; --muted:#304a6a; --brand:#0ea5e9; --ring: rgba(14,165,233,.35);
+    }
+    body[data-theme="thunder"]{
+      --bg: linear-gradient(180deg, #2b2e3a 0%, #11131b 100%);
+      --bg-overlay: radial-gradient(900px 500px at 60% -10%, rgba(255,255,255,.08) 0%, transparent 70%);
+      --card:#171a25; --ink:#eaf0ff; --muted:#b8c8e6; --brand:#9cc1ff; --ring: rgba(156,193,255,.35);
+    }
+    body[data-theme="fog"]{
+      --bg: linear-gradient(180deg, #cdd6df 0%, #b7c1cc 100%);
+      --bg-overlay: radial-gradient(900px 500px at 40% -10%, rgba(255,255,255,.5) 0%, transparent 70%);
+      --card: rgba(255,255,255,.5); --ink:#1a2b3c; --muted:#3a4b5a; --brand:#5b7fa6; --ring: rgba(91,127,166,.35);
+    }
+  </style>
+</head>
+<body data-theme="clear-day">
+  <div class="app" role="application" aria-label="Weather app">
+    <header>
+      <div class="title">🌤️ Simple Weather</div>
+    </header>
+
+    <form id="form" autocomplete="on" aria-label="Search weather by location">
+      <label class="field" for="q">
+        <input id="q" name="q" placeholder="Enter city, postcode, or lat,long (e.g., 51.5072,-0.1276)" required />
+      </label>
+      <button id="go" type="submit" aria-label="Get weather">Get Weather</button>
+    </form>
+
+    <div class="loader" id="loader" aria-live="polite">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      <span>Fetching latest weather…</span>
+    </div>
+
+    <div class="content">
+      <div class="card" id="result" hidden>
+        <div class="row">
+          <div>
+            <div class="loc" id="loc">—</div>
+            <div class="muted" id="updated">—</div>
+          </div>
+          <div class="cond" id="cond">
+            <img id="icon" alt="" width="48" height="48" />
+            <span id="condText">—</span>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="temp" id="temp">—°C</div>
+          <div class="status" id="aqiNote"></div>
+        </div>
+
+        <div class="grid">
+          <div class="metric">
+            <div>
+              <div class="k">Feels like</div>
+              <div class="v" id="feels">—</div>
+            </div>
+            <span aria-hidden="true">🥶</span>
+          </div>
+          <div class="metric">
+            <div>
+              <div class="k">Humidity</div>
+              <div class="v" id="humidity">—</div>
+            </div>
+            <span aria-hidden="true">💧</span>
+          </div>
+          <div class="metric">
+            <div>
+              <div class="k">Wind</div>
+              <div class="v" id="wind">—</div>
+            </div>
+            <span aria-hidden="true">💨</span>
+          </div>
+          <div class="metric">
+            <div>
+              <div class="k">AQI (US EPA)</div>
+              <div class="v" id="aqi">—</div>
+            </div>
+            <span aria-hidden="true">🌫️</span>
+          </div>
+        </div>
+
+        <div class="error" id="error" role="alert"></div>
+      </div>
+    </div>
+
+    <footer>
+      <span class="tips">Tip: you can enter “Bengaluru”, “94043”, or “12.9716,77.5946”.</span>
+      <span class="muted">Data: WeatherAPI.com</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const API = "https://api.weatherapi.com/v1/current.json?key=ecd5691daa464166a9590401250410&aqi=yes&q=";
+      const form = document.getElementById("form");
+      const input = document.getElementById("q");
+      const loader = document.getElementById("loader");
+      const card = document.getElementById("result");
+      const errBox = document.getElementById("error");
+      const root = document.body;
+
+      const ui = {
+        loc: document.getElementById("loc"),
+        updated: document.getElementById("updated"),
+        temp: document.getElementById("temp"),
+        feels: document.getElementById("feels"),
+        humidity: document.getElementById("humidity"),
+        wind: document.getElementById("wind"),
+        condText: document.getElementById("condText"),
+        icon: document.getElementById("icon"),
+        aqi: document.getElementById("aqi"),
+        aqiNote: document.getElementById("aqiNote"),
+      };
+
+      const last = localStorage.getItem("last_q");
+      if (last) input.value = last;
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const q = input.value.trim();
+        if (!q) return;
+        localStorage.setItem("last_q", q);
+        setLoading(true);
+        clearError();
+
+        try {
+          const data = await fetchWeather(q);
+          render(data);
+          applyTheme(data);
+        } catch (err) {
+          showError(err?.message || "Failed to fetch weather.");
+        } finally {
+          setLoading(false);
+        }
+      });
+
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") form.requestSubmit();
+      });
+
+      function setLoading(isLoading) {
+        loader.style.display = isLoading ? "flex" : "none";
+        card.hidden = isLoading;
+      }
+      function clearError(){ errBox.style.display="none"; errBox.textContent=""; }
+      function showError(msg){ card.hidden=false; errBox.style.display="block"; errBox.textContent=msg; }
+
+      async function fetchWeather(q) {
+        const url = API + encodeURIComponent(q);
+        const res = await fetch(url, { headers: { "Accept": "application/json" } });
+        if (!res.ok) {
+          let detail = "";
+          try { const j = await res.json(); if (j?.error?.message) detail = j.error.message; } catch(_){}
+          throw new Error(detail || `Request failed (${res.status})`);
+        }
+        return res.json();
+      }
+
+      function epaIndexToLabel(i) {
+        const map = {
+          1: { label: "Good", class: "good" },
+          2: { label: "Moderate", class: "warn" },
+          3: { label: "Unhealthy (Sensitive)", class: "warn" },
+          4: { label: "Unhealthy", class: "bad" },
+          5: { label: "Very Unhealthy", class: "bad" },
+          6: { label: "Hazardous", class: "bad" },
+        };
+        return map[i] || { label: "N/A", class: "" };
+      }
+
+      function render(d) {
+        const loc = d?.location || {};
+        const cur = d?.current || {};
+
+        ui.loc.textContent = `${loc.name || "—"}${loc.region ? ", " + loc.region : ""}${loc.country ? ", " + loc.country : ""}`;
+        ui.updated.textContent = loc.localtime ? `Local time: ${loc.localtime}` : "";
+
+        const tempC = typeof cur.temp_c === "number" ? cur.temp_c.toFixed(1) : "—";
+        const feelsC = typeof cur.feelslike_c === "number" ? cur.feelslike_c.toFixed(1) : "—";
+        const windK = typeof cur.wind_kph === "number" ? cur.wind_kph.toFixed(0) : "—";
+        const hum = typeof cur.humidity === "number" ? cur.humidity.toString() : "—";
+
+        ui.temp.textContent = `${tempC}°C`;
+        ui.feels.textContent = `${feelsC}°C`;
+        ui.humidity.textContent = `${hum}%`;
+        ui.wind.textContent = `${windK} km/h${cur.wind_dir ? " " + cur.wind_dir : ""}`;
+
+        const ctext = cur?.condition?.text || "—";
+        ui.condText.textContent = ctext;
+        const icon = cur?.condition?.icon;
+        if (icon) {
+          const src = icon.startsWith("//") ? "https:" + icon : icon;
+          ui.icon.src = src;
+          ui.icon.alt = ctext;
+          ui.icon.style.display = "block";
+        } else {
+          ui.icon.removeAttribute("src");
+          ui.icon.style.display = "none";
+        }
+
+        const epa = cur?.air_quality?.["us-epa-index"];
+        if (epa) {
+          ui.aqi.textContent = epa;
+          const { label, class: cls } = epaIndexToLabel(epa);
+          ui.aqiNote.className = `status ${cls}`;
+          ui.aqiNote.textContent = `Air quality: ${label}`;
+        } else {
+          ui.aqi.textContent = "—";
+          ui.aqiNote.className = "status";
+          ui.aqiNote.textContent = "";
+        }
+
+        card.hidden = false;
+      }
+
+      // ---- Dynamic Theme Logic ----
+      function applyTheme(d){
+        const cur = d?.current || {};
+        const isDay = !!cur.is_day; // 1=day, 0=night
+        const code = cur?.condition?.code || 0;
+        const text = (cur?.condition?.text || "").toLowerCase();
+
+        const theme = themeFromCondition(code, isDay, text);
+        root.setAttribute("data-theme", theme);
+      }
+
+      function themeFromCondition(code, isDay, text){
+        const thunderCodes = new Set([1087,1273,1276,1279,1282]);
+        const snowCodes = new Set([1066,1069,1072,1114,1117,1210,1213,1216,1219,1222,1225,1237,1249,1252,1255,1258,1261,1264]);
+        const rainCodes = new Set([1063,1150,1153,1168,1171,1180,1183,1186,1189,1192,1195,1198,1201,1240,1243,1246,1273,1276]);
+        const fogCodes = new Set([1030,1135,1147]);
+
+        if (thunderCodes.has(code) || text.includes("thunder")) return "thunder";
+        if (snowCodes.has(code) || text.includes("snow") || text.includes("sleet") || text.includes("ice")) return "snow";
+        if (rainCodes.has(code) || text.includes("rain") || text.includes("drizzle") || text.includes("shower")) return "rain";
+        if (fogCodes.has(code) || text.includes("fog") || text.includes("mist") || text.includes("haze")) return "fog";
+
+        const cloudyHints = ["cloud", "overcast"];
+        if (cloudyHints.some(w => text.includes(w))) return "cloudy";
+
+        return isDay ? "clear-day" : "clear-night";
+      }
+
+      // Load a default city first time
+      if (!last) {
+        input.value = "London";
+        form.requestSubmit();
+      }
+    })();
+  </script>
+</body>
+</html>
